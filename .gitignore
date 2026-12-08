@@ -1,0 +1,22 @@
+# Compilación y dependencias (Maven / Gradle / IDE)
+target/
+build/
+out/
+.gradle/
+*.class
+*.jar
+*.war
+*.ear
+
+# Archivos de IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+
+# Archivos temporales o sensibles
+*.log
+.env
