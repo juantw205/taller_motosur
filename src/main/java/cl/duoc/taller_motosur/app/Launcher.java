@@ -1,4 +1,4 @@
-package cl.duoc.taller_motosur;
+package cl.duoc.taller_motosur.app;
 
 import javafx.application.Application;
 
