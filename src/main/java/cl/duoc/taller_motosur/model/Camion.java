@@ -1,6 +1,5 @@
 package cl.duoc.taller_motosur.model;
 
-
 public class Camion extends Vehiculo {
     private double capacidadCarga;
     private int cantidadEjes;
