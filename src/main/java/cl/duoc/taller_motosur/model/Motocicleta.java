@@ -31,5 +31,6 @@ public class Motocicleta extends Vehiculo {
 
     @Override
     public String getTipo() { return "Motocicleta"; }
+
 }
 
