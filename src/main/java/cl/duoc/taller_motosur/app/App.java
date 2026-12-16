@@ -13,7 +13,7 @@ import java.sql.SQLException;
 
 public class App extends Application {
 
-    private static final String VISTA_PRINCIPAL = "/cl/duoc/taller_motosur/view/main-view.fxml";
+    private static final String VISTA_PRINCIPAL = "/cl/duoc/taller_motosur/main_view.fxml";
 
     @Override
     public void start(Stage stage) throws Exception {
