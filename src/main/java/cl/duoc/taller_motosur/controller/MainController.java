@@ -30,7 +30,7 @@ public class MainController {
     @FXML private TableColumn<Vehiculo, Integer> anioColumn, costoColumn;
 
     @FXML private Button actualizarButton;
-    @FXML private Label mensajeLabel;
+    @FXML private Label totalRegistrosLabel, sumaCostosLabel, mensajeLabel;
 
     private final VehiculoService service = new VehiculoService();
     private final ObservableList<Vehiculo> vehiculos = FXCollections.observableArrayList();
@@ -77,10 +77,17 @@ public class MainController {
         listar();
     }
 
+    private void actualizarResumen() {
+        int totalRegistros = service.calcularTotalRegistros(vehiculos);
+        int sumaCostos = service.calcularSumaCostosMantencion(vehiculos);
+        totalRegistrosLabel.setText("Total de registros: " + totalRegistros);
+        sumaCostosLabel.setText("Suma costos mantención: $" + sumaCostos);
+    }
+
     private void cargarDatos(Vehiculo seleccionado) {
         tipoCombo.setValue(seleccionado.getTipo());
         patenteField.setText(seleccionado.getPatente());
-        patenteField.setDisable(true); // La patente no se modifica al editar
+        patenteField.setDisable(true);
         marcaField.setText(seleccionado.getMarca());
         modeloField.setText(seleccionado.getModelo());
         anioField.setText(Integer.toString(seleccionado.getAnioFabricacion()));
@@ -127,6 +134,7 @@ public class MainController {
                     ejesField.getText()
             );
             vehiculos.setAll(service.listar());
+            actualizarResumen();
             limpiar();
             mensajeLabel.setText("Vehículo registrado correctamente.");
         } catch (RuntimeException e) {
@@ -138,8 +146,10 @@ public class MainController {
     private void listar() {
         try {
             vehiculos.setAll(service.listar());
+            actualizarResumen();
             mensajeLabel.setText("Registro de vehículos cargado.");
         } catch (RuntimeException e) {
+            actualizarResumen();
             mensajeLabel.setText(e.getMessage());
         }
     }
@@ -173,6 +183,7 @@ public class MainController {
                     ejesField.getText()
             );
             vehiculos.setAll(service.listar());
+            actualizarResumen();
             limpiar();
             mensajeLabel.setText("Vehículo actualizado correctamente.");
         } catch (RuntimeException e) {
@@ -190,6 +201,7 @@ public class MainController {
         try {
             service.eliminar(seleccionado.getId());
             vehiculos.setAll(service.listar());
+            actualizarResumen();
             limpiar();
             mensajeLabel.setText("Vehículo eliminado correctamente.");
         } catch (RuntimeException e) {
@@ -217,6 +229,7 @@ public class MainController {
         tipoUsoCombo.setValue(null);
         cargaField.clear();
         ejesField.clear();
+        actualizarResumen();
         mensajeLabel.setText("");
     }
 }

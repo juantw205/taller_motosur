@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class VehiculoService {
+    public static final int MAX_VEHICULOS_POR_PROPIETARIO = 3;
+
     private final VehiculoRepository repository = new VehiculoRepository();
 
     private static final List<String> ESTADOS_VALIDOS = List.of("Recibido", "En reparación", "Listo", "Entregado");
@@ -30,11 +32,25 @@ public class VehiculoService {
                 puertasTexto, combustible, cilindradaTexto, tipoUso, cargaTexto, ejesTexto
         );
 
+        List<Vehiculo> actuales = repository.listar();
+
         String patenteNormalizada = vehiculo.getPatente();
-        boolean existePatente = repository.listar().stream()
+        boolean existePatente = actuales.stream()
                 .anyMatch(v -> v.getPatente().equalsIgnoreCase(patenteNormalizada));
         if (existePatente) {
             throw new IllegalArgumentException("Ya existe un vehículo registrado con la patente " + patenteNormalizada + ".");
+        }
+
+        String rutNormalizado = normalizarRut(rutProp);
+        long cantidadPorPropietario = actuales.stream()
+                .filter(v -> v.getPropietario() != null && normalizarRut(v.getPropietario().getRut()).equals(rutNormalizado))
+                .count();
+
+        if (cantidadPorPropietario >= MAX_VEHICULOS_POR_PROPIETARIO) {
+            throw new IllegalArgumentException(
+                    "Límite alcanzado: el propietario con RUT " + rutProp.trim() + " ya tiene el máximo de "
+                            + MAX_VEHICULOS_POR_PROPIETARIO + " vehículos registrados."
+            );
         }
 
         repository.guardar(vehiculo);
@@ -42,6 +58,21 @@ public class VehiculoService {
 
     public List<Vehiculo> listar() {
         return repository.listar();
+    }
+
+    public int calcularTotalRegistros(List<Vehiculo> lista) {
+        return lista == null ? 0 : lista.size();
+    }
+
+    public int calcularSumaCostosMantencion(List<Vehiculo> lista) {
+        if (lista == null || lista.isEmpty()) {
+            return 0;
+        }
+        int total = 0;
+        for (Vehiculo v : lista) {
+            total += v.calcularCostoMantencion();
+        }
+        return total;
     }
 
     public boolean actualizar(int id, String patenteOriginal, String tipo, String patente,
@@ -61,6 +92,19 @@ public class VehiculoService {
                 puertasTexto, combustible, cilindradaTexto, tipoUso, cargaTexto, ejesTexto
         );
 
+        String rutNormalizado = normalizarRut(rutProp);
+        long cantidadPorPropietario = repository.listar().stream()
+                .filter(v -> v.getId() != id)
+                .filter(v -> v.getPropietario() != null && normalizarRut(v.getPropietario().getRut()).equals(rutNormalizado))
+                .count();
+
+        if (cantidadPorPropietario >= MAX_VEHICULOS_POR_PROPIETARIO) {
+            throw new IllegalArgumentException(
+                    "Límite alcanzado: el propietario con RUT " + rutProp.trim() + " ya tiene el máximo de "
+                            + MAX_VEHICULOS_POR_PROPIETARIO + " vehículos registrados."
+            );
+        }
+
         return repository.actualizar(id, vehiculo);
     }
 
@@ -69,6 +113,13 @@ public class VehiculoService {
             return repository.eliminar(id);
         }
         return false;
+    }
+
+    private String normalizarRut(String rut) {
+        if (rut == null) {
+            return "";
+        }
+        return rut.replace(".", "").replace("-", "").trim().toUpperCase();
     }
 
     private Vehiculo construirYValidar(String tipo, String patente, String marca, String modelo,
