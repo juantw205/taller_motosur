@@ -9,13 +9,11 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainController {
     @FXML private ComboBox<String> tipoCombo, estadoCombo, combustibleCombo, tipoUsoCombo;
@@ -30,10 +28,12 @@ public class MainController {
     @FXML private TableColumn<Vehiculo, Integer> anioColumn, costoColumn;
 
     @FXML private Button actualizarButton;
+    @FXML private ToggleButton ocultarFinalizadosToggle;
     @FXML private Label totalRegistrosLabel, sumaCostosLabel, mensajeLabel;
 
     private final VehiculoService service = new VehiculoService();
     private final ObservableList<Vehiculo> vehiculos = FXCollections.observableArrayList();
+    private final List<Vehiculo> vehiculosCargados = new ArrayList<>();
 
     @FXML
     private void initialize() {
@@ -84,6 +84,37 @@ public class MainController {
         sumaCostosLabel.setText("Suma costos mantención: $" + sumaCostos);
     }
 
+    private boolean esEstadoFinal(Vehiculo v) {
+        if (v == null || v.getEstado() == null) {
+            return false;
+        }
+        String ultimoEstado = estadoCombo != null && !estadoCombo.getItems().isEmpty()
+                ? estadoCombo.getItems().get(estadoCombo.getItems().size() - 1)
+                : "Entregado";
+        return v.getEstado().trim().equalsIgnoreCase(ultimoEstado);
+    }
+
+    @FXML
+    private void toggleOcultarFinalizados() {
+        aplicarFiltroYRefrescar();
+    }
+
+    private void aplicarFiltroYRefrescar() {
+        boolean ocultar = ocultarFinalizadosToggle != null && ocultarFinalizadosToggle.isSelected();
+        List<Vehiculo> visibles = ocultar
+                ? vehiculosCargados.stream().filter(v -> !esEstadoFinal(v)).toList()
+                : new ArrayList<>(vehiculosCargados);
+        vehiculos.setAll(visibles);
+        actualizarResumen();
+    }
+
+    private void cargarDesdeServicio() {
+        vehiculosCargados.clear();
+        vehiculosCargados.addAll(service.listar());
+        aplicarFiltroYRefrescar();
+    }
+
+
     private void cargarDatos(Vehiculo seleccionado) {
         tipoCombo.setValue(seleccionado.getTipo());
         patenteField.setText(seleccionado.getPatente());
@@ -133,8 +164,7 @@ public class MainController {
                     cargaField.getText(),
                     ejesField.getText()
             );
-            vehiculos.setAll(service.listar());
-            actualizarResumen();
+            cargarDesdeServicio();
             limpiar();
             mensajeLabel.setText("Vehículo registrado correctamente.");
         } catch (RuntimeException e) {
@@ -145,8 +175,7 @@ public class MainController {
     @FXML
     private void listar() {
         try {
-            vehiculos.setAll(service.listar());
-            actualizarResumen();
+            cargarDesdeServicio();
             mensajeLabel.setText("Registro de vehículos cargado.");
         } catch (RuntimeException e) {
             actualizarResumen();
@@ -182,8 +211,7 @@ public class MainController {
                     cargaField.getText(),
                     ejesField.getText()
             );
-            vehiculos.setAll(service.listar());
-            actualizarResumen();
+            cargarDesdeServicio();
             limpiar();
             mensajeLabel.setText("Vehículo actualizado correctamente.");
         } catch (RuntimeException e) {
@@ -200,8 +228,7 @@ public class MainController {
         }
         try {
             service.eliminar(seleccionado.getId());
-            vehiculos.setAll(service.listar());
-            actualizarResumen();
+            cargarDesdeServicio();
             limpiar();
             mensajeLabel.setText("Vehículo eliminado correctamente.");
         } catch (RuntimeException e) {
